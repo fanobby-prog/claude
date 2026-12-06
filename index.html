@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Hausbau">
+<meta name="robots" content="noindex, nofollow">
+<title>Hausbau · Finanzen</title>
+<style>
+:root { --bg:#111315; --panel:#1b1e22; --line:#2a2f35; --fg:#efefef; --muted:#9c9c9c; --ist:#338ced; --offen:#e76624; --track:#33393f; --ok:#3fb950; --bad:#f2554d; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", Arial, sans-serif; -webkit-font-smoothing: antialiased; -webkit-user-select: none; user-select: none; }
+.kx { height: 100%; overflow: hidden; padding: 12px 14px; display: flex; flex-direction: column; }
+.kx > * + * { margin-top: 10px; }
+.head { display: flex; justify-content: space-between; align-items: flex-end; }
+.title { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.01em; }
+.fazit { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
+.right { display: flex; align-items: center; }
+.tabs { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin-right: 14px; }
+.tab { -webkit-appearance: none; appearance: none; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 15px; font-weight: 600; padding: 9px 16px; border-radius: 9px; }
+.tab.on { background: #2c3238; color: var(--fg); }
+.clock { font-size: 14px; color: var(--muted); text-align: right; line-height: 1.3; }
+.page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.page.hide { display: none; }
+.tiles { display: flex; }
+.tiles > .card { flex: 1; min-width: 0; }
+.tiles > .card + .card { margin-left: 10px; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; min-width: 0; position: relative; }
+.lab { font-size: 11px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); }
+.num { font-weight: 650; font-weight: 600; letter-spacing: -0.02em; font-size: 32px; line-height: 1.15; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.sub { font-size: 12px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.good { color: var(--ok); } .bad { color: var(--bad); }
+.main { flex: 1; min-height: 0; display: flex; margin-top: 10px; }
+.main > .card { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.main > .card + .card, .two > * + * { margin-left: 10px; }
+.c1 { flex: 0.95; } .c2 { flex: 1.55; } .c3 { flex: 1.1; }
+.h { font-size: 15px; font-weight: 600; margin: 0 0 8px; display: flex; justify-content: space-between; align-items: baseline; }
+.h small { font-weight: 400; color: var(--muted); font-size: 12px; }
+.chart { flex: 1; min-height: 0; position: relative; }
+.legend div { display: flex; align-items: center; font-size: 14px; margin-top: 6px; }
+.legend b { margin-left: auto; font-weight: 500; }
+.sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; margin-right: 8px; flex: none; }
+.keys { font-size: 12px; color: var(--muted); font-weight: 400; }
+.keys span { margin-left: 12px; white-space: nowrap; }
+.keys .sw { margin-right: 5px; }
+.progn { display: flex; margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line); }
+.progn > div { flex: 1; }
+.progn .num { font-size: 22px; }
+.note { font-size: 12px; color: var(--offen); margin-top: 6px; min-height: 1.2em; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .6px; color: var(--muted); font-weight: 500; padding: 0 4px 6px; }
+td { padding: 7px 4px; border-top: 1px solid var(--line); vertical-align: top; }
+.n { text-align: right; white-space: nowrap; }
+.m { display: block; font-size: 12px; color: var(--muted); }
+tr.offen td, tr.offen td .m { color: var(--bad); }
+.foot { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line); display: flex; justify-content: space-between; font-size: 14px; }
+.two { flex: 1; min-height: 0; display: flex; }
+.two > .card:first-child { flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.stack { width: 290px; flex: none; }
+.stack > .card + .card { margin-top: 10px; }
+svg text { fill: var(--fg); }
+.status { position: fixed; right: 10px; bottom: 6px; font-size: 11px; color: #5d646b; }
+.lock { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 10; }
+.lock.hide { display: none; }
+.lock form { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 24px; width: 340px; }
+.lock input { width: 100%; font-size: 18px; padding: 12px; border-radius: 10px; border: 1px solid var(--line); background: #0d0f11; color: var(--fg); margin: 12px 0; }
+.lock button { width: 100%; font-size: 17px; font-weight: 600; padding: 12px; border-radius: 10px; border: 0; background: var(--ist); color: #fff; }
+.err { color: var(--bad); font-size: 14px; min-height: 1.2em; }
+</style>
+</head>
+<body>
+<div class="lock hide" id="lock">
+  <form id="lockform" autocomplete="off">
+    <div class="title">Hausbau · Finanzen</div>
+    <div class="fazit">Passwort eingeben (wird auf diesem Gerät gespeichert)</div>
+    <input id="pw" type="password" autocomplete="current-password">
+    <div class="err" id="pwerr"></div>
+    <button type="submit">Öffnen</button>
+  </form>
+</div>
+
+<div class="kx">
+  <header class="head">
+    <div><h1 class="title">Hausbau · Finanzen</h1><p class="fazit" id="fazit">Lade Daten…</p></div>
+    <div class="right">
+      <nav class="tabs">
+        <button class="tab on" data-tab="p1">Übersicht</button>
+        <button class="tab" data-tab="p2">Gewerke</button>
+        <button class="tab" data-tab="p3">Rechnungen</button>
+      </nav>
+      <div class="clock" id="clock"></div>
+    </div>
+  </header>
+
+  <section class="page" id="p1">
+    <div class="tiles">
+      <div class="card"><div class="lab">Finanzierung</div><div class="num" id="k-verfuegbar">—</div><div class="sub" id="fin-teile">—</div></div>
+      <div class="card"><div class="lab">Ausgegeben</div><div class="num" id="k-ist">—</div><div class="sub"><span id="k-quote">—</span> der Finanzierung</div></div>
+      <div class="card"><div class="lab">Noch verfügbar</div><div class="num" id="k-rest">—</div><div class="sub">Offen zu zahlen: <span class="bad" id="k-offen">—</span></div></div>
+      <div class="card"><div class="lab">Prognose Endkosten</div><div class="num" id="k-prognose">—</div><div class="sub">Puffer: <span id="k-puffer">—</span></div></div>
+    </div>
+    <div class="main">
+      <div class="card c1">
+        <h2 class="h">Finanzierung verbraucht</h2>
+        <div class="chart" id="donut"></div>
+        <div class="legend">
+          <div><i class="sw" style="background:var(--ist)"></i>Bezahlt<b id="l-bezahlt">—</b></div>
+          <div><i class="sw" style="background:var(--offen)"></i>Offen<b id="l-offen">—</b></div>
+          <div><i class="sw" style="background:var(--track)"></i>Verfügbar<b id="l-rest">—</b></div>
+        </div>
+      </div>
+      <div class="card c2">
+        <h2 class="h">Gewerke: Plan gegen Ist <span class="keys"><span><i class="sw" style="background:var(--track)"></i>Plan</span><span><i class="sw" style="background:var(--ist)"></i>Ist</span><span><i class="sw" style="background:var(--bad)"></i>über Plan</span></span></h2>
+        <div class="chart bars" id="bars1"></div>
+        <div class="progn">
+          <div><div class="lab">In Gewerken geplant</div><div class="num" id="k-plan">—</div></div>
+          <div><div class="lab">Noch nicht verplant</div><div class="num" id="k-unverplant">—</div></div>
+        </div>
+      </div>
+      <div class="card c3">
+        <h2 class="h">Rechnungen <small id="anzahl"></small></h2>
+        <table><thead><tr><th>Firma</th><th class="n">Betrag</th></tr></thead><tbody id="liste1"></tbody></table>
+        <div class="foot"><span>Offen</span><b class="bad" id="k-offen2">—</b></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page hide" id="p2">
+    <div class="two">
+      <div class="card">
+        <h2 class="h">Alle Gewerke: Plan gegen Ist <span class="keys"><span><i class="sw" style="background:var(--track)"></i>Plan</span><span><i class="sw" style="background:var(--ist)"></i>Ist</span><span><i class="sw" style="background:var(--bad)"></i>über Plan</span></span></h2>
+        <div class="chart bars" id="bars2"></div>
+      </div>
+      <div class="stack">
+        <div class="card"><div class="lab">Prognose Endkosten</div><div class="num" id="k-prognose2">—</div><div class="sub">Je Gewerk Plan oder Ist, was höher ist</div></div>
+        <div class="card"><div class="lab">Puffer zur Finanzierung</div><div class="num" id="k-puffer2">—</div><div class="sub">Finanzierung minus Prognose</div></div>
+        <div class="card"><div class="lab">In Gewerken geplant</div><div class="num" id="k-plan2">—</div><div class="sub">Noch nicht verplant: <span id="k-unverplant2">—</span></div></div>
+        <div class="note" id="ohneplan"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="page hide" id="p3">
+    <div class="two">
+      <div class="card">
+        <h2 class="h">Rechnungen <small>offene zuerst, dann die neuesten</small></h2>
+        <table><thead><tr><th>Datum</th><th>Firma</th><th>Gewerk</th><th>Status</th><th class="n">Betrag</th></tr></thead><tbody id="liste2"></tbody></table>
+      </div>
+      <div class="stack">
+        <div class="card"><div class="lab">Ausgegeben gesamt</div><div class="num" id="k-ist2">—</div><div class="sub" id="anzahl2"></div></div>
+        <div class="card"><div class="lab">Bezahlt</div><div class="num" id="k-bezahlt2">—</div></div>
+        <div class="card"><div class="lab">Offen zu zahlen</div><div class="num bad" id="k-offen3">—</div></div>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="status" id="status"></div>
+
+<script>
+(function () {
+  'use strict';
+  var DATA_URL = 'data.enc.json';
+  var REFRESH_MS = 60000;
+  var KEY = 'hausbau-pw';
+  var euro = new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
+  var pct = new Intl.NumberFormat('de-DE', { style: 'percent', maximumFractionDigits: 1 });
+  var data = null, lastStand = '';
+  function $(id) { return document.getElementById(id); }
+  function num(v) { var n = typeof v === 'number' ? v : parseFloat(String(v == null ? '' : v).replace(',', '.')); return isFinite(n) ? n : 0; }
+  function short(v) { return Math.abs(v) >= 1e6 ? (v / 1e6).toLocaleString('de-DE', { maximumFractionDigits: 2 }) + ' Mio. €' : euro.format(v); }
+  function setText(id, t) { var el = $(id); if (el) el.textContent = t; }
+  function b64(s) { var bin = atob(s), a = new Uint8Array(bin.length); for (var i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return a; }
+  var NS = 'http://www.w3.org/2000/svg';
+  function svgEl(tag, attrs, parent) { var e = document.createElementNS(NS, tag); for (var k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; }
+
+  function decrypt(pw, enc) {
+    var te = new TextEncoder();
+    return crypto.subtle.importKey('raw', te.encode(pw), 'PBKDF2', false, ['deriveKey']).then(function (base) {
+      return crypto.subtle.deriveKey({ name: 'PBKDF2', salt: b64(enc.salt), iterations: enc.iter, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+    }).then(function (key) {
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(enc.iv) }, key, b64(enc.ct));
+    }).then(function (buf) { return JSON.parse(new TextDecoder().decode(buf)); });
+  }
+
+  function compute(d) {
+    var ids = {}, gewerke = [];
+    d.budget.forEach(function (b) { ids[b.id] = b; });
+    var verfuegbar = d.finanzierung.reduce(function (s, f) { return s + num(f.betrag); }, 0);
+    var plan = 0, prognose = 0, ohnePlan = 0;
+    d.budget.forEach(function (b) {
+      var ist = d.belege.filter(function (r) { return r.gewerk === b.id; }).reduce(function (s, r) { return s + num(r.betrag); }, 0);
+      var p = num(b.plan); plan += p; prognose += Math.max(p, ist); if (!(p > 0)) ohnePlan++;
+      gewerke.push({ id: b.id, name: b.name, r: num(b.reihenfolge), plan: p, ist: ist, quote: p > 0 ? ist / p : 0 });
+    });
+    gewerke.sort(function (a, b) { return a.r - b.r; });
+    var ist = 0, offen = 0;
+    d.belege.forEach(function (r) { ist += num(r.betrag); if (r.status !== 'bezahlt') offen += num(r.betrag); if (!ids[r.gewerk]) prognose += num(r.betrag); });
+    return { verfuegbar: verfuegbar, plan: plan, unverplant: verfuegbar - plan, ist: ist, offen: offen, bezahlt: ist - offen, rest: verfuegbar - ist, quote: verfuegbar ? ist / verfuegbar : 0, prognose: prognose, puffer: verfuegbar - prognose, ohnePlan: ohnePlan, gewerke: gewerke, names: ids };
+  }
+
+  function donut(box, k) {
+    while (box.firstChild) box.removeChild(box.firstChild);
+    var w = box.clientWidth, h = box.clientHeight || 200, R = Math.max(50, Math.min(w, h) / 2 - 4), r = R * 0.72;
+    var svg = svgEl('svg', { width: w, height: h, role: 'img', 'aria-label': 'Finanzierung verbraucht' }, box);
+    var g = svgEl('g', { transform: 'translate(' + w / 2 + ',' + h / 2 + ')' }, svg);
+    var parts = [[Math.max(0, k.bezahlt), 'var(--ist)'], [Math.max(0, k.offen), 'var(--offen)'], [Math.max(0, k.rest), 'var(--track)']];
+    var total = parts.reduce(function (s, p) { return s + p[0]; }, 0) || 1, a0 = -Math.PI / 2;
+    parts.forEach(function (p) {
+      if (p[0] <= 0) return;
+      var a1 = a0 + (p[0] / total) * Math.PI * 2;
+      if (a1 - a0 >= Math.PI * 2 - 1e-6) a1 = a0 + Math.PI * 2 - 1e-4;
+      var large = a1 - a0 > Math.PI ? 1 : 0;
+      var c = Math.cos, s = Math.sin;
+      var d = 'M' + R * c(a0) + ' ' + R * s(a0) + 'A' + R + ' ' + R + ' 0 ' + large + ' 1 ' + R * c(a1) + ' ' + R * s(a1) +
+        'L' + r * c(a1) + ' ' + r * s(a1) + 'A' + r + ' ' + r + ' 0 ' + large + ' 0 ' + r * c(a0) + ' ' + r * s(a0) + 'Z';
+      var path = svgEl('path', { d: d }, g); path.style.fill = p[1];
+      a0 = a1;
+    });
+    var t = svgEl('text', { 'text-anchor': 'middle', y: -4 }, g); t.style.fontSize = Math.round(Math.min(R * 0.3, 34)) + 'px'; t.style.fontWeight = '600'; t.textContent = pct.format(k.quote);
+    var t2 = svgEl('text', { 'text-anchor': 'middle', y: 16 }, g); t2.style.fontSize = '12px'; t2.style.fill = 'var(--muted)'; t2.textContent = 'verbraucht';
+  }
+
+  function bars(box, rows) {
+    while (box.firstChild) box.removeChild(box.firstChild);
+    var w = box.clientWidth, h = Math.max(box.clientHeight, rows.length * 22);
+    var svg = svgEl('svg', { width: w, height: h, role: 'img', 'aria-label': 'Plan und Ist je Gewerk' }, box);
+    var labW = 0;
+    rows.forEach(function (r) { var t = svgEl('text', {}, svg); t.style.fontSize = '13px'; t.textContent = r.name; labW = Math.max(labW, t.getComputedTextLength()); svg.removeChild(t); });
+    labW = Math.min(w * 0.42, labW + 10);
+    var valW = 74, max = 1;
+    rows.forEach(function (r) { max = Math.max(max, r.plan, r.ist); });
+    var span = Math.max(20, w - labW - valW), step = h / rows.length, bh = step * 0.66;
+    rows.forEach(function (r, i) {
+      var y = i * step + (step - bh) / 2, over = r.plan > 0 && r.ist > r.plan;
+      var t = svgEl('text', { x: 0, y: y + bh / 2, dy: '0.35em' }, svg); t.style.fontSize = '13px'; t.textContent = r.name;
+      if (r.plan > 0) { var p = svgEl('rect', { x: labW, y: y, height: bh, rx: 4, width: Math.max(2, r.plan / max * span) }, svg); p.style.fill = 'var(--track)'; }
+      if (r.ist > 0) { var q = svgEl('rect', { x: labW, y: y + bh * 0.2, height: bh * 0.6, rx: 3, width: Math.max(3, r.ist / max * span) }, svg); q.style.fill = over ? 'var(--bad)' : 'var(--ist)'; }
+      var v = svgEl('text', { x: w, y: y + bh / 2, dy: '0.35em', 'text-anchor': 'end' }, svg); v.style.fontSize = '12px'; v.style.fill = over ? 'var(--bad)' : 'var(--muted)';
+      v.textContent = r.plan > 0 ? pct.format(r.quote) : (r.ist > 0 ? short(r.ist) : '—');
+    });
+  }
+
+  function sorted(belege) {
+    return belege.slice().sort(function (x, y) {
+      var ox = x.status !== 'bezahlt' ? 0 : 1, oy = y.status !== 'bezahlt' ? 0 : 1;
+      return ox - oy || String(y.datum).localeCompare(String(x.datum));
+    });
+  }
+  function fmtDate(s, year) { var p = String(s || '').split('-'); return p.length === 3 ? p[2] + '.' + p[1] + '.' + (year ? p[0] : '') : (s || ''); }
+  function td(text, cls) { var e = document.createElement('td'); if (cls) e.className = cls; e.textContent = text; return e; }
+
+  function render() {
+    if (!data) return;
+    var k = compute(data);
+    ['k-verfuegbar', 'k-ist', 'k-rest', 'k-offen', 'k-offen2', 'k-offen3', 'k-prognose', 'k-prognose2', 'k-puffer', 'k-puffer2', 'k-plan', 'k-plan2', 'k-unverplant', 'k-unverplant2', 'l-bezahlt', 'l-offen', 'l-rest', 'k-ist2', 'k-bezahlt2'].forEach(function (id) {
+      var f = id.replace(/^[kl]-/, '').replace(/\d$/, '');
+      setText(id, short(k[f]));
+    });
+    ['k-puffer', 'k-puffer2'].forEach(function (id) { $(id).className = k.puffer >= 0 ? 'good' + (id === 'k-puffer2' ? ' num' : '') : 'bad' + (id === 'k-puffer2' ? ' num' : ''); });
+    $('k-rest').className = 'num' + (k.rest < 0 ? ' bad' : '');
+    setText('k-quote', pct.format(k.quote));
+    setText('fin-teile', data.finanzierung.map(function (f) { return f.name + ' ' + short(num(f.betrag)); }).join(' + '));
+    setText('anzahl', data.belege.length + ' gesamt'); setText('anzahl2', data.belege.length + ' Rechnungen');
+    setText('ohneplan', k.ohnePlan > 0 ? k.ohnePlan + ' Gewerke ohne Planwert: Prognose ist noch zu niedrig.' : '');
+    var drueber = k.gewerke.filter(function (r) { return r.plan > 0 && r.ist > r.plan; }).map(function (r) { return r.name; });
+    var offenN = data.belege.filter(function (r) { return r.status !== 'bezahlt'; }).length;
+    setText('fazit', (k.puffer >= 0 ? 'Nach heutiger Prognose bleiben ' + short(k.puffer) + ' Puffer.' : 'Nach heutiger Prognose fehlen ' + short(-k.puffer) + '.') +
+      (drueber.length ? ' Über Plan: ' + drueber.join(', ') + '.' : ' Kein Gewerk liegt über Plan.') + (offenN ? ' ' + offenN + ' Rechnungen offen.' : ''));
+    var visible = document.querySelector('.page:not(.hide)');
+    if (visible && visible.id === 'p1') { donut($('donut'), k); bars($('bars1'), k.gewerke); }
+    if (visible && visible.id === 'p2') bars($('bars2'), k.gewerke);
+    var l1 = $('liste1'); l1.innerHTML = '';
+    sorted(data.belege).slice(0, 7).forEach(function (r) {
+      var tr = document.createElement('tr'); if (r.status !== 'bezahlt') tr.className = 'offen';
+      var a = td(r.lieferant || ''); var m = document.createElement('span'); m.className = 'm'; m.textContent = fmtDate(r.datum) + ' · ' + ((k.names[r.gewerk] || {}).name || r.gewerk || ''); a.appendChild(m);
+      var n = td(euro.format(num(r.betrag)), 'n'); var s = document.createElement('span'); s.className = 'm'; s.textContent = r.status === 'bezahlt' ? 'bezahlt' : 'offen'; n.appendChild(s);
+      tr.appendChild(a); tr.appendChild(n); l1.appendChild(tr);
+    });
+    var l2 = $('liste2'); l2.innerHTML = '';
+    sorted(data.belege).slice(0, 11).forEach(function (r) {
+      var tr = document.createElement('tr'); if (r.status !== 'bezahlt') tr.className = 'offen';
+      tr.appendChild(td(fmtDate(r.datum, true))); tr.appendChild(td(r.lieferant || '')); tr.appendChild(td((k.names[r.gewerk] || {}).name || r.gewerk || ''));
+      tr.appendChild(td(r.status === 'bezahlt' ? 'bezahlt' : 'offen')); tr.appendChild(td(euro.format(num(r.betrag)), 'n'));
+      l2.appendChild(tr);
+    });
+  }
+
+  function load(pw, fromForm) {
+    return fetch(DATA_URL + '?t=' + Date.now(), { cache: 'no-store' }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (enc) {
+      return decrypt(pw, enc).then(function (d) {
+        try { localStorage.setItem(KEY, pw); } catch (e) {}
+        $('lock').className = 'lock hide';
+        data = d;
+        if (d.stand !== lastStand) { lastStand = d.stand; render(); }
+        setText('status', 'Daten vom ' + d.stand + ' · geprüft ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }));
+      }, function () {
+        if (fromForm) setText('pwerr', 'Passwort falsch.');
+        else { try { localStorage.removeItem(KEY); } catch (e) {} }
+        $('lock').className = 'lock';
+      });
+    }).catch(function (e) { setText('status', 'Keine Verbindung, zeige letzten Stand (' + e.message + ')'); });
+  }
+
+  $('lockform').addEventListener('submit', function (ev) { ev.preventDefault(); setText('pwerr', ''); load($('pw').value, true); });
+  Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (t) {
+    t.addEventListener('click', function () {
+      Array.prototype.forEach.call(document.querySelectorAll('.tab'), function (x) { x.className = 'tab' + (x === t ? ' on' : ''); });
+      Array.prototype.forEach.call(document.querySelectorAll('.page'), function (p) { p.className = 'page' + (p.id === t.getAttribute('data-tab') ? '' : ' hide'); });
+      render();
+    });
+  });
+  function clock() {
+    var d = new Date();
+    $('clock').textContent = d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long' }) + '\n';
+    $('clock').innerHTML = '';
+    $('clock').appendChild(document.createTextNode(d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'long' })));
+    $('clock').appendChild(document.createElement('br'));
+    $('clock').appendChild(document.createTextNode(d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' })));
+  }
+  clock(); setInterval(clock, 15000);
+  var saved = null; try { saved = localStorage.getItem(KEY); } catch (e) {}
+  if (saved) load(saved, false); else $('lock').className = 'lock';
+  setInterval(function () { var pw = null; try { pw = localStorage.getItem(KEY); } catch (e) {} if (pw) load(pw, false); }, REFRESH_MS);
+  var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(render, 200); });
+  setTimeout(function () { location.reload(); }, 6 * 3600 * 1000);
+})();
+</script>
+</body>
+</html>
