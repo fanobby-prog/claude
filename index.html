@@ -63,6 +63,14 @@ tr.offen td, tr.offen td .m { color: var(--bad); }
 .stack { width: 290px; flex: none; }
 .stack > .card + .card { margin-top: 10px; }
 svg text { fill: var(--fg); }
+.badge { display: inline-block; min-width: 20px; padding: 1px 6px; border-radius: 10px; background: var(--bad); color: #fff; font-size: 12px; font-weight: 700; }
+.badge:empty { display: none; }
+.faelle { display: flex; flex-wrap: wrap; align-content: flex-start; }
+.fall { width: calc(50% - 6px); border: 1px solid var(--bad); border-radius: 14px; padding: 14px; background: rgba(242,85,77,.06); margin: 0 12px 12px 0; }
+.fall:nth-child(2n) { margin-right: 0; }
+.fall .t { display: flex; justify-content: space-between; font-weight: 600; font-size: 17px; }
+.fall .q { font-size: 16px; margin-top: 6px; }
+.fall .o { font-size: 14px; color: var(--muted); margin-top: 6px; }
 .status { position: fixed; right: 10px; bottom: 6px; font-size: 11px; color: #5d646b; }
 .lock { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: var(--bg); display: flex; align-items: center; justify-content: center; z-index: 10; }
 .lock.hide { display: none; }
@@ -91,6 +99,7 @@ svg text { fill: var(--fg); }
         <button class="tab on" data-tab="p1">Übersicht</button>
         <button class="tab" data-tab="p2">Gewerke</button>
         <button class="tab" data-tab="p3">Rechnungen</button>
+        <button class="tab" data-tab="p4">Klären <span class="badge" id="kzahl"></span></button>
       </nav>
       <button class="refresh" id="refresh" type="button">↻ Aktualisieren</button>
       <div class="clock" id="clock"></div>
@@ -156,6 +165,13 @@ svg text { fill: var(--fg); }
         <div class="card"><div class="lab">Bezahlt</div><div class="num" id="k-bezahlt2">—</div></div>
         <div class="card"><div class="lab">Offen zu zahlen</div><div class="num bad" id="k-offen3">—</div></div>
       </div>
+    </div>
+  </section>
+
+  <section class="page hide" id="p4">
+    <div class="card" style="flex:1;overflow:hidden">
+      <h2 class="h">Zu klären <small>Antwort im Claude-Dashboard am Rechner antippen</small></h2>
+      <div class="faelle" id="faelle"></div>
     </div>
   </section>
 </div>
@@ -280,6 +296,19 @@ svg text { fill: var(--fg); }
       var a = td(r.lieferant || ''); var m = document.createElement('span'); m.className = 'm'; m.textContent = fmtDate(r.datum) + ' · ' + ((k.names[r.gewerk] || {}).name || r.gewerk || ''); a.appendChild(m);
       var n = td(euro.format(num(r.betrag)), 'n'); var s = document.createElement('span'); s.className = 'm'; s.textContent = r.status === 'bezahlt' ? 'bezahlt' : 'offen'; n.appendChild(s);
       tr.appendChild(a); tr.appendChild(n); l1.appendChild(tr);
+    });
+    var faelle = data.belege.filter(function (r) { return r.klaerung && r.klaerung.frage; });
+    setText('kzahl', faelle.length ? String(faelle.length) : '');
+    var fb = $('faelle'); fb.innerHTML = '';
+    if (!faelle.length) { var ok = document.createElement('div'); ok.className = 'good'; ok.textContent = '✓ Nichts zu klären.'; fb.appendChild(ok); }
+    faelle.forEach(function (r) {
+      var c = document.createElement('div'); c.className = 'fall';
+      var t = document.createElement('div'); t.className = 't';
+      var a = document.createElement('span'); a.textContent = r.lieferant || ''; var b = document.createElement('span'); b.textContent = euro.format(num(r.betrag));
+      t.appendChild(a); t.appendChild(b);
+      var q = document.createElement('div'); q.className = 'q'; q.textContent = r.klaerung.frage;
+      var o = document.createElement('div'); o.className = 'o'; o.textContent = 'Möglich: ' + (r.klaerung.optionen || []).map(function (x) { return x.label; }).join(' / ');
+      c.appendChild(t); c.appendChild(q); c.appendChild(o); fb.appendChild(c);
     });
     var l2 = $('liste2'); l2.innerHTML = '';
     sorted(data.belege).slice(0, 11).forEach(function (r) {
