@@ -19,7 +19,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .fazit { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
 .right { display: flex; align-items: center; }
 .tabs { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin-right: 14px; }
-.tab { -webkit-appearance: none; appearance: none; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 15px; font-weight: 600; padding: 9px 16px; border-radius: 9px; }
+.tab { -webkit-appearance: none; appearance: none; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 15px; font-weight: 600; padding: 9px 13px; border-radius: 9px; }
 .tab.on { background: #2c3238; color: var(--fg); }
 .refresh { -webkit-appearance: none; appearance: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; height: 48px; margin-right: 14px; }
 .refresh:disabled { opacity: .5; }
@@ -122,6 +122,40 @@ tr.click td { cursor: pointer; }
   .card[style] { overflow: visible !important; }
   .status { position: static; padding: 0 10px 10px; }
 }
+.doc { display: flex; flex-direction: column; min-height: 0; height: 100%; overflow: auto; -webkit-overflow-scrolling: touch; }
+.doc-h { font-size: 17px; font-weight: 600; margin: 0 0 12px; }
+.doc-h small { font-weight: 400; color: var(--muted); font-size: 13px; margin-left: 8px; }
+.doc-flow { display: flex; align-items: center; }
+.doc-box { flex: 1; min-width: 0; background: #22262b; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 12px; color: var(--muted); line-height: 1.35; }
+.doc-box b { display: block; color: var(--fg); font-size: 14px; margin-bottom: 2px; }
+.doc-key { border-color: var(--ist); box-shadow: 0 0 0 1px var(--ist) inset; }
+.doc-ic { font-size: 20px; margin-bottom: 4px; }
+.doc-arr { flex: none; color: var(--ist); font-size: 22px; font-weight: 700; padding: 0 8px; }
+.doc-col { flex: 1.1; min-width: 0; display: flex; flex-direction: column; }
+.doc-col .doc-box + .doc-box { margin-top: 6px; }
+.doc-col .doc-box { padding: 6px 10px; }
+.doc-col .doc-ic { display: none; }
+.doc-grid { display: flex; margin-top: 14px; }
+.doc-card { flex: 1; min-width: 0; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+.doc-card + .doc-card { margin-left: 10px; }
+.doc-card h3, .doc-tech h3 { margin: 0 0 6px; font-size: 15px; display: flex; align-items: center; }
+.doc-card h3 i { font-style: normal; display: inline-block; width: 22px; height: 22px; line-height: 22px; text-align: center; border-radius: 11px; background: var(--ist); color: #fff; font-size: 13px; margin-right: 8px; }
+.doc-card ol { margin: 0; padding-left: 18px; font-size: 13px; line-height: 1.4; }
+.doc-card li + li { margin-top: 4px; }
+.doc em { font-style: normal; color: var(--fg); background: #2c3238; border-radius: 4px; padding: 0 4px; }
+.doc-tech { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }
+.doc-tgrid { display: flex; flex-wrap: wrap; font-size: 12px; color: var(--muted); line-height: 1.4; }
+.doc-tgrid > div { width: calc(33.33% - 8px); margin: 0 12px 8px 0; }
+.doc-tgrid > div:nth-child(3n) { margin-right: 0; }
+.doc-tgrid b { display: block; color: var(--fg); font-size: 13px; }
+.doc code { font-size: 11px; background: #2c3238; border-radius: 4px; padding: 0 3px; color: var(--fg); }
+@media (max-width: 820px), (max-height: 500px) {
+  .doc { height: auto; overflow: visible; }
+  .doc-flow, .doc-grid { flex-direction: column; align-items: stretch; }
+  .doc-arr { text-align: center; padding: 2px 0; transform: rotate(90deg); }
+  .doc-card + .doc-card { margin: 10px 0 0; }
+  .doc-tgrid > div { width: 100%; margin-right: 0; }
+}
 </style>
 </head>
 <body>
@@ -145,6 +179,7 @@ tr.click td { cursor: pointer; }
         <button class="tab" data-tab="p3">Rechnungen</button>
         <button class="tab" data-tab="p5">Zeitplan</button>
         <button class="tab" data-tab="p4">Klären <span class="badge" id="kzahl"></span></button>
+        <button class="tab" data-tab="p7">Doku</button>
       </nav>
       <button class="refresh" id="refresh" type="button">↻ Aktualisieren</button>
       <div class="clock" id="clock"></div>
@@ -224,6 +259,70 @@ tr.click td { cursor: pointer; }
     <div class="card" style="flex:1;display:flex;flex-direction:column;overflow:hidden">
       <div class="dhead"><button class="back" id="back" type="button">&larr; Zurück</button><h2 class="dtitle" id="dtitle">—</h2></div>
       <div class="dbody" id="dbody"></div>
+    </div>
+  </section>
+
+  <section class="page hide" id="p7">
+    <div class="card" style="flex:1;display:flex;flex-direction:column;overflow:hidden">
+<div class="doc">
+  <h2 class="doc-h">So funktioniert das Dashboard <small>Ablauf vom Beleg bis zur Anzeige</small></h2>
+  <div class="doc-flow">
+    <div class="doc-box"><div class="doc-ic">📷</div><b>Beleg</b><span>Foto, PDF, Screenshot oder Text an Claude schicken</span></div>
+    <div class="doc-arr">→</div>
+    <div class="doc-box"><div class="doc-ic">🤖</div><b>Claude prüft</b><span>Betrag, Datum, Firma, Gewerk; Doppelte erkennen; neue Belege = offen</span></div>
+    <div class="doc-arr">→</div>
+    <div class="doc-box doc-key"><div class="doc-ic">🗄️</div><b>Speicher</b><span>Daten im Claude-Dashboard: die eine Quelle der Wahrheit</span></div>
+    <div class="doc-arr">→</div>
+    <div class="doc-col">
+      <div class="doc-box"><div class="doc-ic">💻</div><b>Claude-Dashboard</b><span>am Rechner, mit Knöpfen bezahlt / offen / klären</span></div>
+      <div class="doc-box"><div class="doc-ic">📊</div><b>Excel-Kopie</b><span>Hausbau_Finanzen.xlsx, wird nach jeder Änderung neu erzeugt</span></div>
+      <div class="doc-box"><div class="doc-ic">📱</div><b>iPad / iPhone</b><span>eigene Webseite, Daten verschlüsselt, lädt jede Minute neu</span></div>
+    </div>
+  </div>
+  <div class="doc-grid">
+    <div class="doc-card">
+      <h3><i>1</i>Befüllen</h3>
+      <ol>
+        <li>Rechnung, Kassenbon oder Bestellung an Claude schicken (Foto genügt).</li>
+        <li>Claude trägt sie ein, ordnet das Gewerk zu und setzt den Status auf <em>offen</em>.</li>
+        <li>Unklare Fälle landen im Tab <em>Klären</em> mit Antwortknöpfen.</li>
+        <li>Planwerte je Gewerk oder Finanzierung ändern: einfach Claude schreiben.</li>
+        <li>Die Rechnungsliste in Excel wird nicht automatisch gelesen. Neue Version hochladen und „neu kopiert“ schreiben, dann gleicht Claude ab.</li>
+      </ol>
+    </div>
+    <div class="doc-card">
+      <h3><i>2</i>Aktualisieren</h3>
+      <ol>
+        <li>Bezahlt: im Claude-Dashboard zweimal auf <em>Als bezahlt markieren</em> tippen oder Claude Bescheid geben.</li>
+        <li>Irrtum: <em>Zurück auf offen</em>.</li>
+        <li>Klärfälle: im Tab <em>Klären</em> die richtige Antwort tippen.</li>
+        <li>Nach jeder Änderung erzeugt Claude die Excel-Kopie und die verschlüsselten iPad-Daten neu.</li>
+        <li><em>↻ Aktualisieren</em> lädt sofort. Sonst lädt das iPad jede Minute und die Seite alle 6 Stunden komplett neu.</li>
+      </ol>
+    </div>
+    <div class="doc-card">
+      <h3><i>3</i>Aufrufen</h3>
+      <ol>
+        <li><b>Rechner:</b> Link zum Claude-Dashboard (mit Knöpfen).</li>
+        <li><b>iPad / iPhone:</b> die GitHub-Pages-Adresse in Safari öffnen, Passwort einmal eingeben (bleibt auf dem Gerät gespeichert).</li>
+        <li>Teilen → <em>Zum Home-Bildschirm</em> = App-Symbol ohne Adressleiste.</li>
+        <li>Dauer-Anzeige: Einstellungen → Bedienungshilfen → <em>Geführter Zugriff</em>, Auto-Sperre aus.</li>
+        <li>Handy hochkant oder quer: Karten stehen untereinander und lassen sich scrollen.</li>
+      </ol>
+    </div>
+  </div>
+  <div class="doc-tech">
+    <h3>Technik, damit nichts vergessen wird</h3>
+    <div class="doc-tgrid">
+      <div><b>Speicher</b>Claude-Dashboard (Artefakt). Bereiche: <code>finanzierung</code>, <code>budget</code> (Gewerke + Plan), <code>belege</code> (Datum, Firma, Gewerk, Betrag brutto, Status, optional Klärung).</div>
+      <div><b>Rechenlogik</b>Ist = Summe aller Belege. Offen = Belege mit Status offen. Prognose = je Gewerk das Höhere aus Plan und Ist. Puffer = Finanzierung − Prognose.</div>
+      <div><b>iPad-Seite</b>GitHub-Repository mit GitHub Pages (Branch main). Dateien: <code>index.html</code> + <code>data.enc.json</code>. Pages muss in den Repo-Einstellungen eingeschaltet sein.</div>
+      <div><b>Verschlüsselung</b>AES-256-GCM, Schlüssel aus dem Passwort (PBKDF2-SHA256, 200.000 Runden). Das Repository ist öffentlich, die Zahlen sind nur mit Passwort lesbar. Passwort sicher aufbewahren.</div>
+      <div><b>Excel</b>Hausbau_Finanzen.xlsx ist nur eine Kopie. Änderungen dort fließen <em>nicht</em> zurück. Die Rechnungsliste in Excel bleibt unverändert und wird bei Bedarf abgeglichen.</div>
+      <div><b>Grenzen</b>Bezahlt-Knöpfe nur im Claude-Dashboard. Das iPad zeigt nur an. Ohne Internet bleibt der letzte Stand stehen. Auf dem iPad zeigt die Zeile unten rechts, von wann die Daten sind.</div>
+    </div>
+  </div>
+</div>
     </div>
   </section>
 
