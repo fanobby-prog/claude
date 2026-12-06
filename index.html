@@ -21,6 +21,8 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .tabs { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin-right: 14px; }
 .tab { -webkit-appearance: none; appearance: none; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 15px; font-weight: 600; padding: 9px 16px; border-radius: 9px; }
 .tab.on { background: #2c3238; color: var(--fg); }
+.refresh { -webkit-appearance: none; appearance: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; height: 48px; margin-right: 14px; }
+.refresh:disabled { opacity: .5; }
 .clock { font-size: 14px; color: var(--muted); text-align: right; line-height: 1.3; }
 .page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .page.hide { display: none; }
@@ -90,6 +92,7 @@ svg text { fill: var(--fg); }
         <button class="tab" data-tab="p2">Gewerke</button>
         <button class="tab" data-tab="p3">Rechnungen</button>
       </nav>
+      <button class="refresh" id="refresh" type="button">↻ Aktualisieren</button>
       <div class="clock" id="clock"></div>
     </div>
   </header>
@@ -313,6 +316,12 @@ svg text { fill: var(--fg); }
       Array.prototype.forEach.call(document.querySelectorAll('.page'), function (p) { p.className = 'page' + (p.id === t.getAttribute('data-tab') ? '' : ' hide'); });
       render();
     });
+  });
+  $('refresh').addEventListener('click', function () {
+    var btn = $('refresh'), pw = null; try { pw = localStorage.getItem(KEY); } catch (e) {}
+    if (!pw) { $('lock').className = 'lock'; return; }
+    btn.disabled = true; lastStand = '';
+    load(pw, false).then(function () { btn.disabled = false; }, function () { btn.disabled = false; });
   });
   function clock() {
     var d = new Date();
