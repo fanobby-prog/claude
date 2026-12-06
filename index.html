@@ -90,6 +90,38 @@ tr.click td { cursor: pointer; }
 .tip { position: absolute; pointer-events: none; background: #26292e; border: 1px solid #3a4047; border-radius: 8px; padding: 6px 9px; font-size: 13px; white-space: nowrap; z-index: 5; }
 .tip span { color: var(--muted); }
 .err { color: var(--bad); font-size: 14px; min-height: 1.2em; }
+@media (max-width: 700px) {
+  html, body { height: auto; }
+  .kx { height: auto; overflow: visible; padding: 10px 10px 28px; }
+  .head { flex-direction: column; align-items: stretch; }
+  .title { font-size: 19px; }
+  .right { margin-top: 8px; flex-wrap: wrap; }
+  .tabs { order: 2; width: 100%; margin: 8px 0 0; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .tab { flex: none; padding: 9px 12px; font-size: 14px; }
+  .refresh { height: 40px; margin-right: 10px; font-size: 14px; }
+  .clock br { display: none; }
+  .page { flex: none; }
+  .tiles { flex-wrap: wrap; }
+  .tiles > .card { flex: 0 0 calc(50% - 5px); margin: 0 0 10px 0 !important; }
+  .tiles > .card:nth-child(2n) { margin-left: 10px !important; }
+  .num { font-size: 24px; }
+  .main, .two { flex-direction: column; flex: none; margin-top: 0; }
+  .main > .card + .card, .two > * + * { margin-left: 0; margin-top: 10px; }
+  .main > .card, .two > .card:first-child { overflow: visible; }
+  .c1 .chart { height: 200px; flex: none; }
+  .chart.bars { height: 320px; flex: none; }
+  #zeit { height: 460px; flex: none; }
+  .stack { width: auto; }
+  .fall { width: 100%; margin-right: 0; }
+  table { font-size: 13px; }
+  .hide-s { display: none; }
+  #p3 th:nth-child(3), #p3 td:nth-child(3), #p6 table.bel th:nth-child(3), #p6 table.bel td:nth-child(3) { display: none; }
+  .dhead { flex-wrap: wrap; }
+  .dtitle { font-size: 17px; }
+  .dbody { overflow: visible; }
+  .card[style] { overflow: visible !important; }
+  .status { position: static; padding: 0 10px 10px; }
+}
 </style>
 </head>
 <body>
@@ -449,7 +481,7 @@ tr.click td { cursor: pointer; }
       var pairs = [['Summe', euro.format(s)], ['davon offen', euro.format(o), o > 0 ? 'bad' : ''], ['Anzahl', String(rows.length)]];
       if (gw) pairs.unshift(['Plan', gw.plan > 0 ? euro.format(gw.plan) : 'noch offen']);
       sum(pairs);
-      var tr2 = table(['Datum', 'Firma', 'Gewerk', 'Status', 'Betrag'], [4]);
+      var tr2 = table(['Datum', 'Firma', 'Gewerk', 'Status', 'Betrag'], [4]); tr2.parentNode.className = 'bel';
       rows.forEach(function (r) { row(tr2, [fmtDate(r.datum, true), r.lieferant || '', (k.names[r.gewerk] || {}).name || r.gewerk || '', r.status === 'bezahlt' ? 'bezahlt' : 'offen', euro.format(num(r.betrag))], [4], r.status !== 'bezahlt' ? 'offen' : ''); });
     }
     setText('dtitle', title);
