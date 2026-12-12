@@ -2,6 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -745,6 +746,14 @@ tr.click td { cursor: pointer; }
   setInterval(function () { var pw = null; try { pw = localStorage.getItem(KEY); } catch (e) {} if (pw) load(pw, false); }, REFRESH_MS);
   var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(render, 200); });
   setTimeout(function () { location.reload(); }, 6 * 3600 * 1000);
+  var APP_VERSION = '2026-12-12a';
+  function checkUpdate() {
+    fetch('index.html?v=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      var m = /var APP_VERSION = '([^']+)'/.exec(t);
+      if (m && m[1] !== APP_VERSION) location.reload();
+    }).catch(function () {});
+  }
+  setInterval(checkUpdate, 5 * 60000);
 })();
 </script>
 </body>
