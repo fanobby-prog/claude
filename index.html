@@ -19,7 +19,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .fazit { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
 .right { display: flex; align-items: center; }
 .tabs { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin-right: 14px; }
-.tab { -webkit-appearance: none; appearance: none; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 15px; font-weight: 600; padding: 9px 13px; border-radius: 9px; }
+.tab { -webkit-appearance: none; appearance: none; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; padding: 9px 10px; border-radius: 9px; }
 .tab.on { background: #2c3238; color: var(--fg); }
 .refresh { -webkit-appearance: none; appearance: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; height: 48px; margin-right: 14px; }
 .refresh:disabled { opacity: .5; }
@@ -89,6 +89,11 @@ svg text { fill: var(--fg); }
 tr.click td { cursor: pointer; }
 .tip { position: absolute; pointer-events: none; background: #26292e; border: 1px solid #3a4047; border-radius: 8px; padding: 6px 9px; font-size: 13px; white-space: nowrap; z-index: 5; }
 .tip span { color: var(--muted); }
+#gantt { flex: 1; min-height: 0; position: relative; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; }
+.seg { display: inline-flex; background: #22262b; border: 1px solid var(--line); border-radius: 10px; padding: 3px; }
+.seg button { -webkit-appearance: none; appearance: none; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 7px; }
+.seg button.on { background: #2c3238; color: var(--fg); }
+.tname { font-size: 22px; font-weight: 600; margin-top: 4px; line-height: 1.2; }
 .err { color: var(--bad); font-size: 14px; min-height: 1.2em; }
 @media (max-width: 700px), (max-height: 500px) {
   html, body { height: auto; }
@@ -111,6 +116,7 @@ tr.click td { cursor: pointer; }
   .c1 .chart { height: 200px; flex: none; }
   .chart.bars { height: 320px; flex: none; }
   #zeit { height: 460px; flex: none; }
+  #gantt { flex: none; overflow: visible; min-height: 300px; }
   .stack { width: auto; }
   .fall { width: 100%; margin-right: 0; }
   table { font-size: 13px; }
@@ -178,6 +184,7 @@ tr.click td { cursor: pointer; }
         <button class="tab" data-tab="p2">Gewerke</button>
         <button class="tab" data-tab="p3">Rechnungen</button>
         <button class="tab" data-tab="p5">Zeitplan</button>
+        <button class="tab" data-tab="p8">Termine</button>
         <button class="tab" data-tab="p4">Klären <span class="badge" id="kzahl"></span></button>
         <button class="tab" data-tab="p7">Doku</button>
       </nav>
@@ -255,6 +262,22 @@ tr.click td { cursor: pointer; }
     </div>
   </section>
 
+  <section class="page hide" id="p8">
+    <div class="two">
+      <div class="card">
+        <h2 class="h">Bauablauf: anstehende Arbeiten <span class="seg"><button type="button" class="on" data-term="anstehend">Anstehend</button><button type="button" data-term="alle">Alle</button></span></h2>
+        <div class="keys" style="margin:-2px 0 8px"><span style="margin-left:0"><i class="sw" style="background:var(--offen)"></i>läuft gerade</span><span><i class="sw" style="background:var(--ist)"></i>anstehend</span><span><i class="sw" style="background:var(--track)"></i>erledigt</span><span><i class="sw" style="border:1px dashed var(--muted)"></i>Datum unsicher</span></div>
+        <div id="gantt"></div>
+      </div>
+      <div class="stack">
+        <div class="card"><div class="lab">Läuft gerade</div><div class="tname" id="t-jetzt">—</div><div class="sub" id="t-jetzt-sub">—</div></div>
+        <div class="card"><div class="lab">Als Nächstes</div><div class="tname" id="t-naechst">—</div><div class="sub" id="t-naechst-sub">—</div></div>
+        <div class="card"><div class="lab">Noch offen</div><div class="num" id="t-anzahl">—</div><div class="sub">Arbeiten · fertig laut Plan: <span id="t-ende">—</span></div></div>
+        <div class="note" id="t-unsicher"></div>
+      </div>
+    </div>
+  </section>
+
   <section class="page hide" id="p6">
     <div class="card" style="flex:1;display:flex;flex-direction:column;overflow:hidden">
       <div class="dhead"><button class="back" id="back" type="button">&larr; Zurück</button><h2 class="dtitle" id="dtitle">—</h2></div>
@@ -314,7 +337,7 @@ tr.click td { cursor: pointer; }
   <div class="doc-tech">
     <h3>Technik, damit nichts vergessen wird</h3>
     <div class="doc-tgrid">
-      <div><b>Speicher</b>Claude-Dashboard (Artefakt). Bereiche: <code>finanzierung</code>, <code>budget</code> (Gewerke + Plan), <code>belege</code> (Datum, Firma, Gewerk, Betrag brutto, Status, optional Klärung).</div>
+      <div><b>Speicher</b>Claude-Dashboard (Artefakt). Bereiche: <code>finanzierung</code>, <code>budget</code> (Gewerke + Plan), <code>belege</code> (Datum, Firma, Gewerk, Betrag brutto, Status, optional Klärung), <code>termine</code> (Arbeit, Start, Ende; neuen Bauzeitenplan als Foto an Claude schicken).</div>
       <div><b>Rechenlogik</b>Ist = Summe aller Belege. Offen = Belege mit Status offen. Prognose = je Gewerk das Höhere aus Plan und Ist. Puffer = Finanzierung − Prognose.</div>
       <div><b>iPad-Seite</b>GitHub-Repository mit GitHub Pages (Branch main). Dateien: <code>index.html</code> + <code>data.enc.json</code>. Pages muss in den Repo-Einstellungen eingeschaltet sein.</div>
       <div><b>Verschlüsselung</b>AES-256-GCM, Schlüssel aus dem Passwort (PBKDF2-SHA256, 200.000 Runden). Das Repository ist öffentlich, die Zahlen sind nur mit Passwort lesbar. Passwort sicher aufbewahren.</div>
@@ -450,6 +473,8 @@ tr.click td { cursor: pointer; }
     if (visible && visible.id === 'p1') { donut($('donut'), k); bars($('bars1'), k.gewerke); }
     if (visible && visible.id === 'p2') bars($('bars2'), k.gewerke);
     if (visible && visible.id === 'p5') zeitplan($('zeit'));
+    termineInfo();
+    if (visible && visible.id === 'p8') gantt($('gantt'));
     if (visible && visible.id === 'p6') detail();
     var l1 = $('liste1'); l1.innerHTML = '';
     sorted(data.belege).slice(0, 7).forEach(function (r) {
@@ -550,6 +575,83 @@ tr.click td { cursor: pointer; }
       hit.addEventListener('mouseleave', function () { var t = box.querySelector('.tip'); if (t) t.style.display = 'none'; });
     });
   }
+
+  var termAlle = false;
+  var WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+  function heuteStr() { var d = new Date(); return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function dm(t) { var d = new Date(t); return pad2(d.getUTCDate()) + '.' + pad2(d.getUTCMonth() + 1) + '.'; }
+  function wdm(t) { return WT[new Date(t).getUTCDay()] + ' ' + dm(t); }
+  function termRows() {
+    var h = heuteStr();
+    return (data.termine || []).map(function (t) {
+      return { t: t, s: pd(t.start), e: pd(t.ende), st: String(t.ende) < h ? 'fertig' : String(t.start) <= h ? 'laeuft' : 'anstehend' };
+    }).filter(function (r) { return r.s !== null && r.e !== null; }).sort(function (a, b) { return a.s - b.s || a.e - b.e || num(a.t.reihenfolge) - num(b.t.reihenfolge); });
+  }
+  function termineInfo() {
+    var rows = termRows(), h = pd(heuteStr()), DAY = 864e5;
+    var l = rows.filter(function (r) { return r.st === 'laeuft'; });
+    var n = rows.filter(function (r) { return r.st === 'anstehend'; });
+    setText('t-jetzt', l.length ? l.map(function (r) { return r.t.name; }).join(', ') : 'Gerade nichts');
+    var lf = l.slice().sort(function (a, b) { return a.e - b.e; })[0];
+    setText('t-jetzt-sub', lf ? 'bis ' + wdm(lf.e) + (lf.t.unsicher ? ' (unsicher)' : '') : 'Keine Arbeit für heute geplant');
+    setText('t-naechst', n.length ? n[0].t.name : 'Nichts mehr geplant');
+    var tg = n.length ? Math.round((n[0].s - h) / DAY) : 0;
+    setText('t-naechst-sub', n.length ? 'ab ' + wdm(n[0].s) + ' · ' + (tg === 1 ? 'morgen' : 'in ' + tg + ' Tagen') : '');
+    setText('t-anzahl', String(l.length + n.length));
+    var ende = rows.reduce(function (m, r) { return r.e > m ? r.e : m; }, 0);
+    setText('t-ende', ende ? dm(ende) + new Date(ende).getUTCFullYear() : '—');
+    var u = rows.filter(function (r) { return r.t.unsicher && r.st !== 'fertig'; }).length;
+    setText('t-unsicher', u ? u + (u === 1 ? ' Termin hat' : ' Termine haben') + ' ein unsicheres Enddatum (gestrichelt).' : '');
+  }
+  function gantt(box) {
+    while (box.firstChild) box.removeChild(box.firstChild);
+    var rows = termRows(), DAY = 864e5, h = pd(heuteStr());
+    if (!termAlle) rows = rows.filter(function (r) { return r.st !== 'fertig'; });
+    if (!rows.length) { var p = document.createElement('p'); p.style.color = 'var(--muted)'; p.textContent = termAlle ? 'Noch keine Termine erfasst.' : 'Keine anstehenden Arbeiten erfasst.'; box.appendChild(p); return; }
+    var w = box.clientWidth, rowH = 34, top = 28, H = Math.max(box.clientHeight - 4, top + rows.length * rowH + 8);
+    var svg = svgEl('svg', { width: w, height: H, role: 'img', 'aria-label': 'Balkenplan der Bauarbeiten' }, box);
+    var meas = txt(svg, { x: 0, y: -50 }, '', '14px'), labW = 0;
+    rows.forEach(function (r) { meas.textContent = r.t.name || ''; labW = Math.max(labW, meas.getComputedTextLength()); });
+    svg.removeChild(meas); labW = Math.min(w * 0.36, labW + 14);
+    var t0 = rows[0].s; rows.forEach(function (r) { if (r.s < t0) t0 = r.s; }); if (h < t0) t0 = h; t0 -= 2 * DAY;
+    var t1 = 0; rows.forEach(function (r) { if (r.e > t1) t1 = r.e; }); t1 += 4 * DAY;
+    function X(t) { return labW + (t - t0) / (t1 - t0) * (w - 10 - labW); }
+    var spanD = (t1 - t0) / DAY, nT = Math.max(2, Math.floor((w - labW) / 70)), stepD = [1, 2, 7, 14, 30.4, 61, 91].filter(function (s) { return spanD / s <= nT; })[0] || 182;
+    var ticks = [];
+    if (stepD >= 30) { var d0 = new Date(t0), m = Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + 1, 1), k = Math.round(stepD / 30.4); while (m <= t1) { ticks.push(m); var dd = new Date(m); m = Date.UTC(dd.getUTCFullYear(), dd.getUTCMonth() + k, 1); } }
+    else { var s0 = Math.ceil(t0 / DAY) * DAY; if (stepD >= 7) { while (new Date(s0).getUTCDay() !== 1) s0 += DAY; } for (var t = s0; t <= t1; t += stepD * DAY) ticks.push(t); }
+    ticks.forEach(function (t) {
+      var gl = svgEl('line', { x1: X(t), x2: X(t), y1: top - 6, y2: H }, svg); gl.style.stroke = 'var(--line)';
+      txt(svg, { x: X(t), y: 14, 'text-anchor': 'middle' }, stepD >= 30 ? MON[new Date(t).getUTCMonth()] : dm(t), '12px', 'var(--muted)');
+    });
+    var col = { fertig: 'var(--track)', laeuft: 'var(--offen)', anstehend: 'var(--ist)' };
+    rows.forEach(function (r, i) {
+      var y = top + i * rowH, xs = X(r.s), xe = Math.max(X(r.e + DAY), xs + 6);
+      var nm = txt(svg, { x: 0, y: y + rowH / 2, dy: '0.35em' }, r.t.name || '', '14px', r.st === 'fertig' ? 'var(--muted)' : 'var(--fg)'); if (r.st === 'laeuft') nm.style.fontWeight = '600';
+      var bar = svgEl('rect', { x: xs, y: y + 7, width: xe - xs, height: rowH - 14, rx: 4 }, svg); bar.style.fill = col[r.st];
+      if (r.t.unsicher) { bar.style.stroke = 'var(--fg)'; bar.style.strokeDasharray = '4 3'; bar.style.strokeWidth = '1.5'; bar.style.fillOpacity = '0.55'; }
+      var lab = (r.s === r.e ? dm(r.s) : dm(r.s) + '–' + dm(r.e)) + (r.t.unsicher ? ' ?' : ''), right = xe + 96 < w, inside = !right && xe - xs > 110;
+      if (right || inside || xs - 6 - lab.length * 6.6 > labW) txt(svg, { x: right ? xe + 6 : inside ? xs + 8 : xs - 6, y: y + rowH / 2, dy: '0.35em', 'text-anchor': right || inside ? 'start' : 'end' }, lab, '12px', inside ? '#fff' : 'var(--muted)');
+      var tage = Math.round((r.e - r.s) / DAY) + 1;
+      var wann = r.st === 'fertig' ? 'erledigt' : r.st === 'laeuft' ? 'läuft, noch ' + (Math.round((r.e - h) / DAY) + 1) + ' Tag(e)' : 'beginnt in ' + Math.round((r.s - h) / DAY) + ' Tag(en)';
+      var lines = [r.t.name || '', ['Start', wdm(r.s)], ['Ende', wdm(r.e) + (r.t.unsicher ? ' (unsicher)' : '')], ['Dauer', tage + ' Tag(e)'], ['Stand', wann]];
+      if (r.t.firma && r.t.firma !== r.t.name) lines.splice(1, 0, ['Firma', r.t.firma]);
+      var hit = svgEl('rect', { x: 0, y: y, width: w, height: rowH }, svg); hit.style.fill = 'transparent';
+      hit.addEventListener('mousemove', function (ev) { tipShow(box, ev, lines); });
+      hit.addEventListener('click', function (ev) { tipShow(box, ev, lines); });
+      hit.addEventListener('mouseleave', function () { var tp = box.querySelector('.tip'); if (tp) tp.style.display = 'none'; });
+    });
+    var hl = svgEl('line', { x1: X(h), x2: X(h), y1: top - 6, y2: H, 'stroke-dasharray': '3 3' }, svg); hl.style.stroke = 'var(--offen)'; hl.style.strokeWidth = '2';
+    var ht = txt(svg, { x: X(h) + 4, y: top - 2 }, 'heute', '11px', 'var(--offen)'); ht.style.fontWeight = '600';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-term]'), function (b) {
+    b.addEventListener('click', function () {
+      termAlle = b.getAttribute('data-term') === 'alle';
+      Array.prototype.forEach.call(document.querySelectorAll('[data-term]'), function (x) { x.className = x === b ? 'on' : ''; });
+      if (data) gantt($('gantt'));
+    });
+  });
 
   function detail() {
     var k = compute(data), body = $('dbody'), typ = detailTyp, title = '—';
