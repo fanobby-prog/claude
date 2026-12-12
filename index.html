@@ -585,7 +585,7 @@ tr.click td { cursor: pointer; }
   function termRows() {
     var h = heuteStr();
     return (data.termine || []).map(function (t) {
-      return { t: t, s: pd(t.start), e: pd(t.ende), st: String(t.ende) < h ? 'fertig' : String(t.start) <= h ? 'laeuft' : 'anstehend' };
+      return { t: t, s: pd(t.start), e: pd(t.ende), st: t.erledigt === true || String(t.ende) < h ? 'fertig' : String(t.start) <= h ? 'laeuft' : 'anstehend' };
     }).filter(function (r) { return r.s !== null && r.e !== null; }).sort(function (a, b) { return a.s - b.s || a.e - b.e || num(a.t.reihenfolge) - num(b.t.reihenfolge); });
   }
   function termineInfo() {
@@ -602,7 +602,7 @@ tr.click td { cursor: pointer; }
     var ende = rows.reduce(function (m, r) { return r.e > m ? r.e : m; }, 0);
     setText('t-ende', ende ? dm(ende) + new Date(ende).getUTCFullYear() : '—');
     var u = rows.filter(function (r) { return r.t.unsicher && r.st !== 'fertig'; }).length;
-    setText('t-unsicher', u ? u + (u === 1 ? ' Termin hat' : ' Termine haben') + ' ein unsicheres Enddatum (gestrichelt).' : '');
+    setText('t-unsicher', u ? u + (u === 1 ? ' Termin hat' : ' Termine haben') + ' ein unsicheres Datum (gestrichelt, Grund beim Antippen).' : '');
   }
   function gantt(box) {
     while (box.firstChild) box.removeChild(box.firstChild);
@@ -635,7 +635,7 @@ tr.click td { cursor: pointer; }
       if (right || inside || xs - 6 - lab.length * 6.6 > labW) txt(svg, { x: right ? xe + 6 : inside ? xs + 8 : xs - 6, y: y + rowH / 2, dy: '0.35em', 'text-anchor': right || inside ? 'start' : 'end' }, lab, '12px', inside ? '#fff' : 'var(--muted)');
       var tage = Math.round((r.e - r.s) / DAY) + 1;
       var wann = r.st === 'fertig' ? 'erledigt' : r.st === 'laeuft' ? 'läuft, noch ' + (Math.round((r.e - h) / DAY) + 1) + ' Tag(e)' : 'beginnt in ' + Math.round((r.s - h) / DAY) + ' Tag(en)';
-      var lines = [r.t.name || '', ['Start', wdm(r.s)], ['Ende', wdm(r.e) + (r.t.unsicher ? ' (unsicher)' : '')], ['Dauer', tage + ' Tag(e)'], ['Stand', wann]];
+      var lines = [r.t.name || '', ['Start', wdm(r.s)], ['Ende', wdm(r.e)], ['Dauer', tage + ' Tag(e)'], ['Stand', wann]]; if (r.t.unsicher) lines.push(['Unsicher', String(r.t.unsicher)]);
       if (r.t.firma && r.t.firma !== r.t.name) lines.splice(1, 0, ['Firma', r.t.firma]);
       var hit = svgEl('rect', { x: 0, y: y, width: w, height: rowH }, svg); hit.style.fill = 'transparent';
       hit.addEventListener('mousemove', function (ev) { tipShow(box, ev, lines); });
