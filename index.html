@@ -105,7 +105,19 @@ tr.click td { cursor: pointer; }
 .todo.done .tt { text-decoration: line-through; color: var(--muted); }
 .todo .tm { font-size: 13px; color: var(--muted); margin-top: 2px; }
 .todo .tm .bad { color: var(--bad); } .todo .tm .warn { color: var(--offen); }
-.tring { position: relative; height: 140px; }
+.tring { position: relative; height: 110px; }
+#p9 .stack { overflow-y: auto; min-height: 0; }
+#p9 .stack .num { font-size: 30px; }
+.luft { display: flex; align-items: center; margin-bottom: 10px; flex: none; }
+.luft > div { min-width: 0; }
+.luft .li { flex: 1.1; } .luft .ls { flex: 1.6; display: flex; margin: 0 16px; } .luft .lc { flex: 1; height: 80px; position: relative; }
+.luft .zl { font-size: 15px; color: var(--muted); } .luft .zl b { font-size: 30px; color: var(--fg); font-weight: 600; margin-right: 4px; }
+.luft .tp { font-size: 12px; color: var(--muted); margin-top: 4px; }
+.slot { flex: 1; min-width: 0; background: #22262b; border: 2px dashed var(--line); border-radius: 12px; padding: 8px 4px; text-align: center; }
+.slot + .slot { margin-left: 8px; }
+.slot span { display: block; font-size: 13px; color: var(--muted); } .slot b { display: block; font-size: 18px; margin-top: 2px; color: var(--muted); }
+.slot.on { background: rgba(63,185,80,.15); border: 2px solid var(--ok); } .slot.on b { color: var(--ok); }
+#p9 .two { min-height: 0; }
 .todo .wer { flex: none; margin-left: 10px; font-size: 13px; font-weight: 600; border-radius: 14px; padding: 5px 12px; color: #fff; }
 .todo .wer.p-fabian { background: var(--ist); } .todo .wer.p-silke { background: #a35cd6; }
 .pers { display: flex; margin-top: 6px; }
@@ -298,6 +310,11 @@ tr.click td { cursor: pointer; }
   </section>
 
   <section class="page hide" id="p9">
+    <div class="card luft">
+      <div class="li"><h2 class="h" style="margin-bottom:2px">Bautrocknung: Lüften heute</h2><div class="zl"><b id="l-heute">—</b> von 4 Lüftungen</div><div class="sub">Putz Tag <span id="l-putz">—</span> · Ausgleichsmasse Tag <span id="l-boden">—</span></div><div class="tp">Fenster ganz auf, Durchzug, 10–15 Min. (bei Frost 5–10). Danach zu und weiterheizen. Nicht kippen.</div></div>
+      <div class="ls" id="l-slots"></div>
+      <div class="lc" id="l-chart"></div>
+    </div>
     <div class="two">
       <div class="card">
         <h2 class="h">To-dos <span class="seg"><button type="button" class="on" data-todo="offen">Offen</button><button type="button" data-todo="erledigt">Erledigt</button><button type="button" data-todo="alle">Alle</button></span></h2>
@@ -308,7 +325,6 @@ tr.click td { cursor: pointer; }
         <div class="card"><div class="lab">Offen je Person</div><div class="pers" id="tpers"></div></div>
         <div class="card"><div class="lab">Überfällig</div><div class="num" id="td-ueber">—</div><div class="sub">offen und Termin vorbei</div></div>
         <div class="card"><div class="lab">Fällig in 7 Tagen</div><div class="num" id="td-woche">—</div><div class="sub">Wichtig und offen: <span id="td-wichtig">—</span></div></div>
-        <div class="note" style="color:var(--muted)">Eintragen und abhaken im Claude-Dashboard am Rechner.</div>
       </div>
     </div>
   </section>
@@ -354,7 +370,7 @@ tr.click td { cursor: pointer; }
         <li>Bezahlt: im Claude-Dashboard zweimal auf <em>Als bezahlt markieren</em> tippen oder Claude Bescheid geben.</li>
         <li>Irrtum: <em>Zurück auf offen</em>.</li>
         <li>Klärfälle: im Tab <em>Klären</em> die richtige Antwort tippen.</li>
-        <li>To-dos: im Claude-Dashboard im Tab <em>To-dos</em> eintragen und abhaken (oder Claude schreiben).</li>
+        <li>To-dos und Lüften: im Claude-Dashboard im Tab <em>To-dos</em> eintragen und abhaken (oder Claude schreiben).</li>
         <li>Nach jeder Änderung erzeugt Claude die Excel-Kopie und die verschlüsselten iPad-Daten neu.</li>
         <li><em>↻ Aktualisieren</em> lädt sofort. Sonst lädt das iPad jede Minute und die Seite alle 6 Stunden komplett neu.</li>
       </ol>
@@ -690,6 +706,31 @@ tr.click td { cursor: pointer; }
     });
   });
 
+  function lueften(heute) {
+    var L = data.lueften || [], ZIEL = 4, now = new Date(), days = [];
+    function iso(x) { return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); }
+    for (var i = 13; i >= 0; i--) { var dd = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() - i)); days.push({ d: dd, n: L.filter(function (r) { return String(r.datum) === dd; }).length }); }
+    setText('l-heute', String(days[13].n));
+    setText('l-putz', String(Math.round((pd(heute) - pd('2026-12-06')) / 864e5)));
+    setText('l-boden', String(Math.round((pd(heute) - pd('2026-12-10')) / 864e5)));
+    var sb = $('l-slots'); sb.innerHTML = '';
+    [['morgens', 'Morgens'], ['mittags', 'Mittags'], ['nachmittags', 'Nachmittags'], ['abends', 'Abends']].forEach(function (o) {
+      var r = null; L.forEach(function (x) { if (String(x.datum) === heute && x.slot === o[0]) r = x; });
+      var e = document.createElement('div'); e.className = 'slot' + (r ? ' on' : '');
+      var s1 = document.createElement('span'); s1.textContent = o[1]; var b1 = document.createElement('b'); b1.textContent = r ? '✓ ' + (r.zeit || '') : 'offen';
+      e.appendChild(s1); e.appendChild(b1); sb.appendChild(e);
+    });
+    var box = $('l-chart'); box.innerHTML = '';
+    var w = box.clientWidth || 240, h = box.clientHeight || 80, bot = 16, top = 4, mx = ZIEL;
+    days.forEach(function (x) { mx = Math.max(mx, x.n); });
+    var svg = svgEl('svg', { width: w, height: h }, box), bw = w / 14 * 0.75, st = w / 14;
+    days.forEach(function (x, i) {
+      var X = i * st + (st - bw) / 2, Y = function (v) { return (h - bot) - v / mx * (h - bot - top); };
+      var bg = svgEl('rect', { x: X, width: bw, y: Y(ZIEL), height: (h - bot) - Y(ZIEL), rx: 3 }, svg); bg.style.fill = 'var(--track)'; bg.style.opacity = '0.5';
+      if (x.n) { var v = svgEl('rect', { x: X, width: bw, y: Y(x.n), height: (h - bot) - Y(x.n), rx: 3 }, svg); v.style.fill = x.n >= ZIEL ? 'var(--ok)' : 'var(--ist)'; }
+      if (i === 13 || i % 3 === 1) txt(svg, { x: i === 13 ? X + bw : X + bw / 2, y: h - 3, 'text-anchor': i === 13 ? 'end' : 'middle' }, i === 13 ? 'heute' : fmtDate(x.d), '10px', 'var(--muted)');
+    });
+  }
   var todoAns = 'offen', todoWer = null, PERS = ['Fabian', 'Silke'];
   function werKey(t) { return PERS.indexOf(t.wer) >= 0 ? t.wer : ''; }
   function todoDone(t) { return t.erledigt === true || t.erledigt === 'true'; }
@@ -703,6 +744,7 @@ tr.click td { cursor: pointer; }
     var wichtig = offen.filter(function (t) { return t.wichtig === true; }).length;
     setText('tdzahl', ueber ? String(ueber) : '');
     if (!show) return;
+    lueften(heute);
     setText('td-ueber', String(ueber)); $('td-ueber').className = 'num ' + (ueber ? 'bad' : 'good');
     setText('td-woche', String(woche)); setText('td-wichtig', String(wichtig));
     var ring = $('tring'); ring.innerHTML = '';
