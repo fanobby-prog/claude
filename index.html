@@ -105,7 +105,14 @@ tr.click td { cursor: pointer; }
 .todo.done .tt { text-decoration: line-through; color: var(--muted); }
 .todo .tm { font-size: 13px; color: var(--muted); margin-top: 2px; }
 .todo .tm .bad { color: var(--bad); } .todo .tm .warn { color: var(--offen); }
-.tring { position: relative; height: 170px; }
+.tring { position: relative; height: 140px; }
+.todo .wer { flex: none; margin-left: 10px; font-size: 13px; font-weight: 600; border-radius: 14px; padding: 5px 12px; color: #fff; }
+.todo .wer.p-fabian { background: var(--ist); } .todo .wer.p-silke { background: #a35cd6; }
+.pers { display: flex; margin-top: 6px; }
+.pers button { -webkit-appearance: none; appearance: none; flex: 1; font: inherit; color: var(--fg); background: #22262b; border: 1px solid var(--line); border-radius: 10px; padding: 6px 4px; text-align: center; font-size: 12px; }
+.pers button + button { margin-left: 6px; }
+.pers button.on { border-color: var(--fg); background: #2c3238; }
+.pers b { display: block; font-size: 22px; }
 @media (max-width: 700px), (max-height: 500px) {
   html, body { height: auto; }
   .kx { height: auto; overflow: visible; padding: 10px 10px 28px; }
@@ -298,6 +305,7 @@ tr.click td { cursor: pointer; }
       </div>
       <div class="stack">
         <div class="card"><div class="lab">Erledigt</div><div class="tring" id="tring"></div></div>
+        <div class="card"><div class="lab">Offen je Person</div><div class="pers" id="tpers"></div></div>
         <div class="card"><div class="lab">Überfällig</div><div class="num" id="td-ueber">—</div><div class="sub">offen und Termin vorbei</div></div>
         <div class="card"><div class="lab">Fällig in 7 Tagen</div><div class="num" id="td-woche">—</div><div class="sub">Wichtig und offen: <span id="td-wichtig">—</span></div></div>
         <div class="note" style="color:var(--muted)">Eintragen und abhaken im Claude-Dashboard am Rechner.</div>
@@ -682,7 +690,8 @@ tr.click td { cursor: pointer; }
     });
   });
 
-  var todoAns = 'offen';
+  var todoAns = 'offen', todoWer = null, PERS = ['Fabian', 'Silke'];
+  function werKey(t) { return PERS.indexOf(t.wer) >= 0 ? t.wer : ''; }
   function todoDone(t) { return t.erledigt === true || t.erledigt === 'true'; }
   function todos(show) {
     var list = data.todos || [], now = new Date();
@@ -716,7 +725,15 @@ tr.click td { cursor: pointer; }
       return ux - uy || wx - wy || String(x.faellig || '9999').localeCompare(String(y.faellig || '9999')) || String(x.erstellt || '').localeCompare(String(y.erstellt || ''));
     });
     fertig.sort(function (x, y) { return String(y.erledigt_am || '').localeCompare(String(x.erledigt_am || '')); });
-    var rows = todoAns === 'offen' ? offen : todoAns === 'erledigt' ? fertig : offen.concat(fertig);
+    var pb = $('tpers'); pb.innerHTML = '';
+    [['Fabian', 'Fabian'], ['Silke', 'Silke'], ['', 'Ohne']].forEach(function (o) {
+      var b = document.createElement('button'); b.type = 'button'; if (todoWer === o[0]) b.className = 'on';
+      var n = document.createElement('b'); n.textContent = String(offen.filter(function (t) { return werKey(t) === o[0]; }).length);
+      b.appendChild(n); b.appendChild(document.createTextNode(o[1]));
+      b.addEventListener('click', function () { todoWer = todoWer === o[0] ? null : o[0]; todos(true); });
+      pb.appendChild(b);
+    });
+    var rows = (todoAns === 'offen' ? offen : todoAns === 'erledigt' ? fertig : offen.concat(fertig)).filter(function (t) { return todoWer === null || werKey(t) === todoWer; });
     var box = $('tlist'); box.innerHTML = '';
     if (!rows.length) { var p = document.createElement('p'); p.style.color = 'var(--muted)'; p.textContent = todoAns === 'erledigt' ? 'Noch nichts abgehakt.' : (list.length ? '✓ Alles erledigt.' : 'Noch keine To-dos.'); box.appendChild(p); return; }
     var WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
@@ -734,9 +751,11 @@ tr.click td { cursor: pointer; }
       }
       if (t.wichtig === true) parts.push(['★ wichtig', done ? '' : 'warn']);
       parts.push([t.bereich ? (names[t.bereich] || t.bereich) : 'Allgemein', '']);
-      if (t.wer) parts.push([String(t.wer), '']);
+      if (t.wer && !werKey(t)) parts.push([String(t.wer), '']);
       parts.forEach(function (pp, i) { if (i) tm.appendChild(document.createTextNode(' · ')); var sp = document.createElement('span'); sp.textContent = pp[0]; if (pp[1]) sp.className = pp[1]; tm.appendChild(sp); });
-      tx.appendChild(tt); tx.appendChild(tm); item.appendChild(ck); item.appendChild(tx); box.appendChild(item);
+      tx.appendChild(tt); tx.appendChild(tm); item.appendChild(ck); item.appendChild(tx); tx.style.flex = '1'; tx.style.minWidth = '0';
+      if (werKey(t)) { var wb = document.createElement('span'); wb.className = 'wer p-' + werKey(t).toLowerCase(); wb.textContent = werKey(t); item.appendChild(wb); }
+      box.appendChild(item);
     });
   }
   Array.prototype.forEach.call(document.querySelectorAll('[data-todo]'), function (b) {
