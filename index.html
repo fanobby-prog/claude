@@ -20,7 +20,7 @@ html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg); f
 .fazit { margin: 2px 0 0; font-size: 14px; color: var(--muted); }
 .right { display: flex; align-items: center; }
 .tabs { display: flex; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 4px; margin-right: 14px; }
-.tab { -webkit-appearance: none; appearance: none; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; padding: 9px 10px; border-radius: 9px; }
+.tab { -webkit-appearance: none; appearance: none; border: 0; background: transparent; color: var(--muted); font: inherit; font-size: 14px; font-weight: 600; padding: 9px 8px; border-radius: 9px; white-space: nowrap; }
 .tab.on { background: #2c3238; color: var(--fg); }
 .refresh { -webkit-appearance: none; appearance: none; font: inherit; font-size: 15px; font-weight: 600; color: var(--fg); background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 0 14px; height: 48px; margin-right: 14px; }
 .refresh:disabled { opacity: .5; }
@@ -96,6 +96,16 @@ tr.click td { cursor: pointer; }
 .seg button.on { background: #2c3238; color: var(--fg); }
 .tname { font-size: 22px; font-weight: 600; margin-top: 4px; line-height: 1.2; }
 .err { color: var(--bad); font-size: 14px; min-height: 1.2em; }
+.tlist { flex: 1; min-height: 0; overflow: auto; -webkit-overflow-scrolling: touch; }
+.todo { display: flex; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: #1f2327; margin-bottom: 6px; }
+.todo.ueber { border-color: var(--bad); background: rgba(242,85,77,.07); }
+.todo .ck { flex: none; width: 34px; height: 34px; border-radius: 17px; border: 2px solid var(--muted); margin-right: 12px; text-align: center; line-height: 30px; font-weight: 700; font-size: 18px; color: #0b1a10; }
+.todo.done .ck { background: var(--ok); border-color: var(--ok); }
+.todo .tt { font-size: 18px; font-weight: 500; word-break: break-word; }
+.todo.done .tt { text-decoration: line-through; color: var(--muted); }
+.todo .tm { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.todo .tm .bad { color: var(--bad); } .todo .tm .warn { color: var(--offen); }
+.tring { position: relative; height: 170px; }
 @media (max-width: 700px), (max-height: 500px) {
   html, body { height: auto; }
   .kx { height: auto; overflow: visible; padding: 10px 10px 28px; }
@@ -186,6 +196,7 @@ tr.click td { cursor: pointer; }
         <button class="tab" data-tab="p3">Rechnungen</button>
         <button class="tab" data-tab="p5">Zeitplan</button>
         <button class="tab" data-tab="p8">Termine</button>
+        <button class="tab" data-tab="p9">To-dos <span class="badge" id="tdzahl"></span></button>
         <button class="tab" data-tab="p4">Klären <span class="badge" id="kzahl"></span></button>
         <button class="tab" data-tab="p7">Doku</button>
       </nav>
@@ -279,6 +290,21 @@ tr.click td { cursor: pointer; }
     </div>
   </section>
 
+  <section class="page hide" id="p9">
+    <div class="two">
+      <div class="card">
+        <h2 class="h">To-dos <span class="seg"><button type="button" class="on" data-todo="offen">Offen</button><button type="button" data-todo="erledigt">Erledigt</button><button type="button" data-todo="alle">Alle</button></span></h2>
+        <div class="tlist" id="tlist"></div>
+      </div>
+      <div class="stack">
+        <div class="card"><div class="lab">Erledigt</div><div class="tring" id="tring"></div></div>
+        <div class="card"><div class="lab">Überfällig</div><div class="num" id="td-ueber">—</div><div class="sub">offen und Termin vorbei</div></div>
+        <div class="card"><div class="lab">Fällig in 7 Tagen</div><div class="num" id="td-woche">—</div><div class="sub">Wichtig und offen: <span id="td-wichtig">—</span></div></div>
+        <div class="note" style="color:var(--muted)">Eintragen und abhaken im Claude-Dashboard am Rechner.</div>
+      </div>
+    </div>
+  </section>
+
   <section class="page hide" id="p6">
     <div class="card" style="flex:1;display:flex;flex-direction:column;overflow:hidden">
       <div class="dhead"><button class="back" id="back" type="button">&larr; Zurück</button><h2 class="dtitle" id="dtitle">—</h2></div>
@@ -320,6 +346,7 @@ tr.click td { cursor: pointer; }
         <li>Bezahlt: im Claude-Dashboard zweimal auf <em>Als bezahlt markieren</em> tippen oder Claude Bescheid geben.</li>
         <li>Irrtum: <em>Zurück auf offen</em>.</li>
         <li>Klärfälle: im Tab <em>Klären</em> die richtige Antwort tippen.</li>
+        <li>To-dos: im Claude-Dashboard im Tab <em>To-dos</em> eintragen und abhaken (oder Claude schreiben).</li>
         <li>Nach jeder Änderung erzeugt Claude die Excel-Kopie und die verschlüsselten iPad-Daten neu.</li>
         <li><em>↻ Aktualisieren</em> lädt sofort. Sonst lädt das iPad jede Minute und die Seite alle 6 Stunden komplett neu.</li>
       </ol>
@@ -338,12 +365,12 @@ tr.click td { cursor: pointer; }
   <div class="doc-tech">
     <h3>Technik, damit nichts vergessen wird</h3>
     <div class="doc-tgrid">
-      <div><b>Speicher</b>Claude-Dashboard (Artefakt). Bereiche: <code>finanzierung</code>, <code>budget</code> (Gewerke + Plan), <code>belege</code> (Datum, Firma, Gewerk, Betrag brutto, Status, optional Klärung), <code>termine</code> (Arbeit, Start, Ende; neuen Bauzeitenplan als Foto an Claude schicken).</div>
+      <div><b>Speicher</b>Claude-Dashboard (Artefakt). Bereiche: <code>finanzierung</code>, <code>budget</code> (Gewerke + Plan), <code>belege</code> (Datum, Firma, Gewerk, Betrag brutto, Status, optional Klärung), <code>termine</code> (Arbeit, Start, Ende; neuen Bauzeitenplan als Foto an Claude schicken), <code>todos</code> (Titel, fällig, Gewerk, wer, wichtig, erledigt).</div>
       <div><b>Rechenlogik</b>Ist = Summe aller Belege. Offen = Belege mit Status offen. Prognose = je Gewerk das Höhere aus Plan und Ist. Puffer = Finanzierung − Prognose.</div>
       <div><b>iPad-Seite</b>GitHub-Repository mit GitHub Pages (Branch main). Dateien: <code>index.html</code> + <code>data.enc.json</code>. Pages muss in den Repo-Einstellungen eingeschaltet sein.</div>
       <div><b>Verschlüsselung</b>AES-256-GCM, Schlüssel aus dem Passwort (PBKDF2-SHA256, 200.000 Runden). Das Repository ist öffentlich, die Zahlen sind nur mit Passwort lesbar. Passwort sicher aufbewahren.</div>
       <div><b>Excel</b>Hausbau_Finanzen.xlsx ist nur eine Kopie. Änderungen dort fließen <em>nicht</em> zurück. Die Rechnungsliste in Excel bleibt unverändert und wird bei Bedarf abgeglichen.</div>
-      <div><b>Grenzen</b>Bezahlt-Knöpfe nur im Claude-Dashboard. Das iPad zeigt nur an. Ohne Internet bleibt der letzte Stand stehen. Auf dem iPad zeigt die Zeile unten rechts, von wann die Daten sind.</div>
+      <div><b>Grenzen</b>Bezahlt-Knöpfe und To-dos eintragen/abhaken nur im Claude-Dashboard. Das iPad zeigt nur an. Ohne Internet bleibt der letzte Stand stehen. Auf dem iPad zeigt die Zeile unten rechts, von wann die Daten sind.</div>
     </div>
   </div>
 </div>
@@ -476,6 +503,7 @@ tr.click td { cursor: pointer; }
     if (visible && visible.id === 'p5') zeitplan($('zeit'));
     termineInfo();
     if (visible && visible.id === 'p8') gantt($('gantt'));
+    todos(visible && visible.id === 'p9');
     if (visible && visible.id === 'p6') detail();
     var l1 = $('liste1'); l1.innerHTML = '';
     sorted(data.belege).slice(0, 7).forEach(function (r) {
@@ -651,6 +679,71 @@ tr.click td { cursor: pointer; }
       termAlle = b.getAttribute('data-term') === 'alle';
       Array.prototype.forEach.call(document.querySelectorAll('[data-term]'), function (x) { x.className = x === b ? 'on' : ''; });
       if (data) gantt($('gantt'));
+    });
+  });
+
+  var todoAns = 'offen';
+  function todoDone(t) { return t.erledigt === true || t.erledigt === 'true'; }
+  function todos(show) {
+    var list = data.todos || [], now = new Date();
+    function iso(x) { return x.getFullYear() + '-' + ('0' + (x.getMonth() + 1)).slice(-2) + '-' + ('0' + x.getDate()).slice(-2); }
+    var heute = iso(now), in7 = iso(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 7));
+    var offen = list.filter(function (t) { return !todoDone(t); }), fertig = list.filter(todoDone);
+    var ueber = offen.filter(function (t) { return t.faellig && String(t.faellig) < heute; }).length;
+    var woche = offen.filter(function (t) { return t.faellig && String(t.faellig) >= heute && String(t.faellig) <= in7; }).length;
+    var wichtig = offen.filter(function (t) { return t.wichtig === true; }).length;
+    setText('tdzahl', ueber ? String(ueber) : '');
+    if (!show) return;
+    setText('td-ueber', String(ueber)); $('td-ueber').className = 'num ' + (ueber ? 'bad' : 'good');
+    setText('td-woche', String(woche)); setText('td-wichtig', String(wichtig));
+    var ring = $('tring'); ring.innerHTML = '';
+    var w = ring.clientWidth || 260, h = ring.clientHeight || 170, R = Math.max(50, Math.min(w, h) / 2 - 4), r = R * 0.74, cx = w / 2, cy = h / 2;
+    var svg = svgEl('svg', { width: w, height: h }, ring);
+    function arc(a0, a1, col) {
+      if (a1 - a0 >= Math.PI * 2 - 1e-6) { var c = svgEl('circle', { cx: cx, cy: cy, r: (R + r) / 2, fill: 'none', 'stroke-width': R - r }, svg); c.style.stroke = col; return; }
+      var la = a1 - a0 > Math.PI ? 1 : 0, p = function (a, rr) { return (cx + rr * Math.cos(a)) + ' ' + (cy + rr * Math.sin(a)); };
+      var e = svgEl('path', { d: 'M' + p(a0, R) + 'A' + R + ' ' + R + ' 0 ' + la + ' 1 ' + p(a1, R) + 'L' + p(a1, r) + 'A' + r + ' ' + r + ' 0 ' + la + ' 0 ' + p(a0, r) + 'Z' }, svg); e.style.fill = col;
+    }
+    var n = list.length, a = -Math.PI / 2;
+    if (!n) arc(0, Math.PI * 2, 'var(--track)');
+    else { var ad = fertig.length / n * Math.PI * 2; if (fertig.length) arc(a, a + ad, 'var(--ok)'); if (offen.length) arc(a + ad, a + Math.PI * 2, 'var(--track)'); }
+    var t1 = txt(svg, { x: cx, y: cy + 4, 'text-anchor': 'middle' }, fertig.length + '/' + n, Math.round(Math.min(R * 0.42, 40)) + 'px'); t1.style.fontWeight = '600';
+    txt(svg, { x: cx, y: cy + 24, 'text-anchor': 'middle' }, n ? pct.format(fertig.length / n) + ' erledigt' : 'noch keine To-dos', '12px', 'var(--muted)');
+    var names = {}; (data.budget || []).forEach(function (b) { names[b.id] = b.name; });
+    offen.sort(function (x, y) {
+      var ux = x.faellig && String(x.faellig) < heute ? 0 : 1, uy = y.faellig && String(y.faellig) < heute ? 0 : 1;
+      var wx = x.wichtig === true ? 0 : 1, wy = y.wichtig === true ? 0 : 1;
+      return ux - uy || wx - wy || String(x.faellig || '9999').localeCompare(String(y.faellig || '9999')) || String(x.erstellt || '').localeCompare(String(y.erstellt || ''));
+    });
+    fertig.sort(function (x, y) { return String(y.erledigt_am || '').localeCompare(String(x.erledigt_am || '')); });
+    var rows = todoAns === 'offen' ? offen : todoAns === 'erledigt' ? fertig : offen.concat(fertig);
+    var box = $('tlist'); box.innerHTML = '';
+    if (!rows.length) { var p = document.createElement('p'); p.style.color = 'var(--muted)'; p.textContent = todoAns === 'erledigt' ? 'Noch nichts abgehakt.' : (list.length ? '✓ Alles erledigt.' : 'Noch keine To-dos.'); box.appendChild(p); return; }
+    var WT = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+    rows.forEach(function (t) {
+      var done = todoDone(t), item = document.createElement('div'), isU = !done && t.faellig && String(t.faellig) < heute;
+      item.className = 'todo' + (done ? ' done' : '') + (isU ? ' ueber' : '');
+      var ck = document.createElement('div'); ck.className = 'ck'; ck.textContent = done ? '✓' : '';
+      var tx = document.createElement('div'), tt = document.createElement('div'), tm = document.createElement('div');
+      tt.className = 'tt'; tt.textContent = t.titel || ''; tm.className = 'tm';
+      var parts = [];
+      if (done) parts.push([t.erledigt_am ? 'erledigt am ' + fmtDate(t.erledigt_am) : 'erledigt', '']);
+      else if (t.faellig) {
+        var fd = pd(t.faellig), hd = pd(heute), dd = Math.round((fd - hd) / 864e5), wd = WT[new Date(fd).getUTCDay()] + ' ' + fmtDate(t.faellig);
+        parts.push([dd < 0 ? 'überfällig seit ' + wd : dd === 0 ? 'heute fällig' : dd === 1 ? 'morgen fällig' : 'bis ' + wd, dd < 0 ? 'bad' : dd <= 1 ? 'warn' : '']);
+      }
+      if (t.wichtig === true) parts.push(['★ wichtig', done ? '' : 'warn']);
+      parts.push([t.bereich ? (names[t.bereich] || t.bereich) : 'Allgemein', '']);
+      if (t.wer) parts.push([String(t.wer), '']);
+      parts.forEach(function (pp, i) { if (i) tm.appendChild(document.createTextNode(' · ')); var sp = document.createElement('span'); sp.textContent = pp[0]; if (pp[1]) sp.className = pp[1]; tm.appendChild(sp); });
+      tx.appendChild(tt); tx.appendChild(tm); item.appendChild(ck); item.appendChild(tx); box.appendChild(item);
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-todo]'), function (b) {
+    b.addEventListener('click', function () {
+      todoAns = b.getAttribute('data-todo');
+      Array.prototype.forEach.call(document.querySelectorAll('[data-todo]'), function (x) { x.className = x === b ? 'on' : ''; });
+      if (data) todos(true);
     });
   });
 
